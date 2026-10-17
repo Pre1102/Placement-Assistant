@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.core.database import engine, Base, SessionLocal
+from app.core.database import initialize_database, SessionLocal
 from app.services.vector_store import VectorStoreManager
 from app.services.retriever import HybridRetriever
 from app.services.rag_engine import RAGEngine
@@ -30,7 +30,7 @@ retrieval.set_retriever(retriever)
 async def lifespan(app: FastAPI):
     # Startup logic
     print("[CareerCampusAI] Initializing database tables...")
-    Base.metadata.create_all(bind=engine)
+    initialize_database()
     
     # Auto-seed default student profile if empty
     db = SessionLocal()

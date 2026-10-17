@@ -133,7 +133,7 @@ export default function ResumeGuidance() {
               <div className="bg-emerald-500/20 px-5 py-3 rounded-xl border border-emerald-400/30 text-center">
                 <span className="text-[11px] text-emerald-300 block font-semibold uppercase tracking-wider">ATS Alignment Score</span>
                 <span className="text-3xl font-black text-emerald-400">{guidance.ats_score || 85}%</span>
-                <span className="text-[10px] text-emerald-200 block font-medium">Screening Threshold: >=70%</span>
+                <span className="text-[10px] text-emerald-200 block font-medium">Screening Threshold: &gt;= 70%</span>
               </div>
               <div className="bg-white/10 px-4 py-3 rounded-xl border border-white/10 text-center">
                 <span className="text-[11px] text-slate-300 block font-medium">Identified Gaps</span>

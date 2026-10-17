@@ -125,6 +125,7 @@ python -m venv venv
 # Install Python backend dependencies
 pip install -r requirements.txt
 ```
+On startup, the backend creates missing tables and applies a non-destructive SQLite migration for older databases.
 
 ### 2. Generate Synthetic PDF Knowledge Base & Ingest Data
 ```powershell
@@ -152,7 +153,8 @@ cd ..
 ### Start FastAPI Backend (Port 8000)
 ```powershell
 # Run from repository root
-cmd /c "set PYTHONPATH=c:\Projects\Gen Ai\backend&& .\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+$env:PYTHONPATH = "$PWD\backend"
+.\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 *Backend API Health Check*: [http://127.0.0.1:8000/api/health](http://127.0.0.1:8000/api/health)
 

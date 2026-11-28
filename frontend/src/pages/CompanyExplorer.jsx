@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Building2, Columns, Check, X } from 'lucide-react';
+import { Building2, Columns, Check, X, Search } from 'lucide-react';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import Badge from '../components/Badge';
@@ -12,6 +12,7 @@ export default function CompanyExplorer() {
   const [comparisonMatrix, setComparisonMatrix] = useState(null);
   const [loading, setLoading] = useState(true);
   const [comparing, setComparing] = useState(false);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     async function loadData() {
@@ -122,9 +123,17 @@ export default function CompanyExplorer() {
         </Card>
       )}
 
+      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
+        <Search className="w-4 h-4 text-slate-400" />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search companies or roles" className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" />
+      </div>
+
       {/* Company Cards Directory Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {companies.map((company) => {
+        {companies.filter((company) => {
+          const term = search.toLowerCase();
+          return !term || company.name?.toLowerCase().includes(term) || company.selection_process?.join(' ').toLowerCase().includes(term);
+        }).map((company) => {
           const isSelected = selectedForCompare.includes(company.name);
 
           return (

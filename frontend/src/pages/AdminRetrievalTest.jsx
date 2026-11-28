@@ -39,10 +39,10 @@ export default function AdminRetrievalTest() {
       <div>
         <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
           <SearchCode className="w-6 h-6 text-amber-600" />
-          <span>FAISS Vector Retrieval Inspector (Viva Evaluation Tool)</span>
+          <span>Answer Source Review</span>
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Inspect raw top-K vector search results, embedding similarity scores, and document chunks without LLM synthesis.
+        <p className="text-sm text-slate-500 mt-1">
+          Check which official placement resources support answers to student questions.
         </p>
       </div>
 
@@ -51,25 +51,25 @@ export default function AdminRetrievalTest() {
         <div className="space-y-4 text-xs font-medium">
           
           <div>
-            <label className="block text-slate-700 font-bold mb-1">Test Search Query</label>
+            <label className="block text-slate-700 font-bold mb-1">Enter a sample student question</label>
             <div className="flex space-x-2">
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Enter query to test vector store retrieval..."
+                placeholder="For example: What documents are needed for placement registration?"
                 className="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 text-xs"
               />
               <Button onClick={() => handleTest(query)} disabled={testing} className="shadow-xs">
                 <Search className="w-4 h-4 mr-1.5" />
-                <span>{testing ? 'Searching...' : 'Test Vector Search'}</span>
+                <span>{testing ? 'Checking sources...' : 'Check sources'}</span>
               </Button>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
             <div className="flex items-center space-x-2">
-              <span className="text-slate-500 font-bold">Top-K Chunks:</span>
+              <span className="text-slate-500 font-bold">Passages to review:</span>
               {[3, 5, 8, 10].map((k) => (
                 <button
                   key={k}
@@ -78,7 +78,7 @@ export default function AdminRetrievalTest() {
                     topK === k ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  K={k}
+                  {k}
                 </button>
               ))}
             </div>
@@ -106,18 +106,18 @@ export default function AdminRetrievalTest() {
 
       {/* Retrieval Results List */}
       {testing ? (
-        <LoadingSpinner label="Computing vector embedding distances & retrieving top chunks..." size="lg" />
+        <LoadingSpinner label="Checking placement sources..." size="lg" />
       ) : results ? (
         <div className="space-y-4">
           
           <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-            <span>Query: <strong className="text-slate-900">"{results.query}"</strong></span>
-            <Badge variant="amber">{results.results.length} Chunks Retrieved</Badge>
+            <span>Question: <strong className="text-slate-900">"{results.query}"</strong></span>
+            <Badge variant="amber">{results.results.length} relevant passages</Badge>
           </div>
 
           {results.results.length === 0 ? (
             <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-400 text-xs">
-              No matching chunks found above threshold distance.
+              No relevant placement information was found for this question.
             </div>
           ) : (
             results.results.map((chunk, idx) => (
@@ -131,7 +131,7 @@ export default function AdminRetrievalTest() {
                   </div>
                   <div className="flex items-center space-x-2">
                     <span className="bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded text-[11px]">
-                      Similarity Score: {chunk.similarity_score}
+                      Match score: {chunk.similarity_score}
                     </span>
                     {chunk.category && <Badge variant="purple">{chunk.category}</Badge>}
                   </div>

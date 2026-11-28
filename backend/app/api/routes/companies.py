@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
+import json
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.models.database_models import Document, DocumentChunk
+from app.models.database_models import Document, DocumentChunk, Company, User
 from app.models.schemas import CompanyDetail
 from app.services.placement_engine import PlacementEligibilityEngine
+from app.api.routes.auth import get_current_user, require_role
 
 router = APIRouter(prefix="/companies", tags=["Companies"])
 
@@ -56,6 +58,22 @@ DEMO_COMPANIES = [
 
 @router.get("", response_model=list[CompanyDetail])
 def get_companies(db: Session = Depends(get_db)):
+    persisted = db.query(Company).all()
+    if persisted:
+        return [
+            CompanyDetail(
+                id=c.id,
+                name=c.name,
+                min_cgpa=c.min_cgpa,
+                max_backlogs=c.max_backlogs,
+                eligible_branches=json.loads(c.eligible_branches or "[]"),
+                ctc=c.ctc,
+                roles=[c.role] if c.role else [],
+                selection_process=json.loads(c.selection_rounds or "[]"),
+                doc_source=c.doc_source or "",
+            )
+            for c in persisted
+        ]
     # Dynamically supplement demo companies from indexed documents in SQLite
     companies_map = {c["name"]: CompanyDetail(**c) for c in DEMO_COMPANIES}
 
@@ -88,3 +106,49 @@ def get_company(company_id: int, db: Session = Depends(get_db)):
         if c.id == company_id:
             return c
     raise HTTPException(status_code=404, detail="Company not found")
+
+@router.post("", response_model=CompanyDetail)
+def create_company(company: CompanyDetail, admin: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+    if db.query(Company).filter(Company.name == company.name.strip()).first():
+        raise HTTPException(status_code=400, detail="A company with this name already exists.")
+    record = Company(
+        name=company.name.strip(),
+        role=company.roles[0] if company.roles else None,
+        ctc=company.ctc,
+        min_cgpa=company.min_cgpa,
+        max_backlogs=company.max_backlogs,
+        eligible_branches=json.dumps(company.eligible_branches),
+        selection_rounds=json.dumps(company.selection_process),
+        doc_source=company.doc_source,
+        status="active",
+    )
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+    return get_company(record.id, db)
+
+@router.put("/{company_id}", response_model=CompanyDetail)
+def update_company(company_id: int, company: CompanyDetail, admin: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+    record = db.query(Company).filter(Company.id == company_id).first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Company not found")
+    record.name = company.name.strip()
+    record.role = company.roles[0] if company.roles else None
+    record.ctc = company.ctc
+    record.min_cgpa = company.min_cgpa
+    record.max_backlogs = company.max_backlogs
+    record.eligible_branches = json.dumps(company.eligible_branches)
+    record.selection_rounds = json.dumps(company.selection_process)
+    record.doc_source = company.doc_source
+    db.commit()
+    db.refresh(record)
+    return get_company(record.id, db)
+
+@router.delete("/{company_id}")
+def delete_company(company_id: int, admin: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+    record = db.query(Company).filter(Company.id == company_id).first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Company not found")
+    db.delete(record)
+    db.commit()
+    return {"deleted": True, "id": company_id}

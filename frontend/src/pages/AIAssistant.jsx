@@ -7,12 +7,12 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import { askChat } from '../services/api';
 
 const PROMPT_SUGGESTIONS = [
-  "Am I eligible for Demo Company A with 1 active backlog?",
-  "What is the minimum CGPA requirement for Demo Company B?",
-  "What are the official rules for One Student One Job policy?",
-  "What documents are required for placement registration?",
-  "How should I prepare for a Data Analyst campus role?",
-  "What is the policy for Semester 8 full-time internships?"
+  "Am I eligible for upcoming companies?",
+  "What are the placement rules at my college?",
+  "How should I prepare for technical interviews?",
+  "Which companies match my profile?",
+  "What skills should I learn for my target role?",
+  "How can I improve my resume?"
 ];
 
 export default function AIAssistant() {
@@ -21,7 +21,7 @@ export default function AIAssistant() {
       id: 1,
       sender: 'assistant',
       category: 'GENERAL',
-      text: "Hello! I am your CareerCampusAI Placement Assistant. Ask me anything about placement rules, company criteria, backlog policies, or career guidance.",
+      text: "Your placement journey starts here.\n\nAsk me about placement eligibility, company requirements, campus placement rules, interview preparation, internships or career planning.",
       sources: []
     }
   ]);

@@ -1,177 +1,146 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  CheckCircle2, BotMessageSquare, Building2, Compass, 
-  HelpCircle, Sparkles, FileText, ArrowRight, User 
+import {
+  ArrowRight, Building2, BotMessageSquare, CheckCircle2, Compass,
+  FileText, HelpCircle, User, Sparkles, TrendingUp
 } from 'lucide-react';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import Badge from '../components/Badge';
-import LoadingSpinner from '../components/LoadingSpinner';
-import { getDocuments } from '../services/api';
+import PageHeader from '../components/PageHeader';
+import Skeleton from '../components/Skeleton';
+import { getCompanies } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+
+const quickActions = [
+  { title: 'Check eligibility', description: 'Compare your profile with drive criteria.', path: '/placement', icon: CheckCircle2 },
+  { title: 'Explore companies', description: 'Review roles and placement opportunities.', path: '/companies', icon: Building2 },
+  { title: 'Ask the assistant', description: 'Get answers grounded in campus documents.', path: '/ai-assistant', icon: BotMessageSquare },
+  { title: 'Prepare for interviews', description: 'Practice role-specific questions.', path: '/interview-prep', icon: HelpCircle },
+  { title: 'Build a roadmap', description: 'Plan your preparation by timeline.', path: '/career', icon: Compass },
+  { title: 'Analyze my resume', description: 'Review role and skills alignment.', path: '/resume-guidance', icon: FileText },
+];
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
-  const [documents, setDocuments] = useState([]);
+  const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const docsData = await getDocuments();
-        setDocuments(docsData.slice(0, 5));
-      } catch (err) {
-        console.error("Dashboard data load error:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadData();
+    getCompanies().then(setCompanies).catch(console.error).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <LoadingSpinner label="Loading Student Dashboard..." size="lg" />;
+  const fields = [
+    profile?.branch,
+    profile?.cgpa !== undefined && profile?.cgpa !== null,
+    profile?.backlogs !== undefined && profile?.backlogs !== null,
+    profile?.skills,
+    profile?.preferred_role,
+  ];
+  const completion = Math.round((fields.filter(Boolean).length / fields.length) * 100);
+  const missing = [
+    !profile?.branch && 'Academic branch',
+    !(profile?.cgpa !== undefined && profile?.cgpa !== null) && 'CGPA',
+    !(profile?.backlogs !== undefined && profile?.backlogs !== null) && 'Backlog details',
+    !profile?.skills && 'Skills',
+    !profile?.preferred_role && 'Preferred role',
+  ].filter(Boolean);
 
   return (
-    <div className="space-y-8">
-      
-      {/* Welcome Header */}
-      <div className="bg-gradient-to-r from-emerald-700 to-emerald-900 text-white p-6 sm:p-8 rounded-3xl shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center space-x-2 text-emerald-200 text-xs font-semibold uppercase tracking-wider mb-1">
-              <Sparkles className="w-4 h-4" />
-              <span>Student Placement Hub</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Welcome back, {user?.name || profile?.name || 'Student'}!
-            </h1>
-            <p className="text-emerald-100 text-sm mt-1">
-              Plan your placement journey with CareerCampusAI.
-            </p>
-          </div>
-          <Button 
-            variant="outline" 
-            onClick={() => navigate('/profile')} 
-            className="bg-white/10 hover:bg-white/20 text-white border-white/20 hover:border-white/40 shadow-none self-start md:self-auto"
-          >
-            <User className="w-4 h-4 mr-2" />
-            <span>Edit Profile</span>
-          </Button>
+    <div className="mx-auto max-w-[1240px] space-y-6">
+      <PageHeader
+        title={`Good day, ${user?.name || 'Student'}`}
+        description="Your placement preparation at a glance"
+        actions={<Button variant="outline" onClick={() => navigate('/profile')}><User className="w-4 h-4 mr-2" /> Update profile</Button>}
+      />
+
+      {loading ? (
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
+          <Skeleton className="h-52" /><Skeleton className="h-52" />
         </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
+          <section className="relative overflow-hidden rounded-2xl bg-emerald-950 px-6 py-7 text-white shadow-sm">
+            <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full border-[40px] border-emerald-700/25" />
+            <div className="relative">
+              <Badge className="border-emerald-400/20 bg-emerald-400/10 text-emerald-100"><Sparkles className="w-3 h-3 mr-1" /> Placement journey</Badge>
+              <h2 className="mt-4 max-w-xl text-2xl font-bold tracking-tight">Stay focused on the next right step.</h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-emerald-100/80">Review your eligibility, explore active opportunities, and prepare for the roles you are targeting.</p>
+              <Button onClick={() => navigate('/placement')} className="mt-5 bg-white text-emerald-900 hover:bg-emerald-50">Check my eligibility <ArrowRight className="w-4 h-4 ml-2" /></Button>
+            </div>
+          </section>
 
-        {/* Dynamic Profile Summary Cards inside Header Banner */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-emerald-600/50 text-xs">
-          <div className="bg-white/10 backdrop-blur-xs p-3 rounded-xl border border-white/10">
-            <span className="text-emerald-200 text-[11px] block">Branch</span>
-            <span className="font-bold text-white text-sm truncate block">{profile?.branch || 'Computer Engineering'}</span>
-          </div>
-          <div className="bg-white/10 backdrop-blur-xs p-3 rounded-xl border border-white/10">
-            <span className="text-emerald-200 text-[11px] block">Overall CGPA</span>
-            <span className="font-bold text-white text-sm">{profile?.cgpa !== undefined ? profile.cgpa : '8.0'} / 10.0</span>
-          </div>
-          <div className="bg-white/10 backdrop-blur-xs p-3 rounded-xl border border-white/10">
-            <span className="text-emerald-200 text-[11px] block">Active Backlogs</span>
-            <span className="font-bold text-white text-sm">{profile?.backlogs !== undefined ? profile.backlogs : 0} Backlog(s)</span>
-          </div>
-          <div className="bg-white/10 backdrop-blur-xs p-3 rounded-xl border border-white/10">
-            <span className="text-emerald-200 text-[11px] block">Target Role</span>
-            <span className="font-bold text-white text-sm truncate block">{profile?.preferred_role || 'Data Analyst'}</span>
-          </div>
+          <Card className="p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Profile setup</p>
+                <p className="mt-1 text-sm font-bold text-slate-900">{completion}% complete</p>
+              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-full border-[5px] border-emerald-100 text-xs font-bold text-emerald-700">{completion}%</div>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${completion}%` }} /></div>
+            {missing.length > 0 ? (
+              <p className="mt-4 text-xs leading-5 text-slate-500">Still needed: {missing.slice(0, 3).join(', ')}{missing.length > 3 ? ` +${missing.length - 3} more` : ''}</p>
+            ) : (
+              <p className="mt-4 text-xs text-emerald-700">Your profile details are complete.</p>
+            )}
+            <button onClick={() => navigate('/profile')} className="mt-4 inline-flex items-center text-xs font-bold text-emerald-700 hover:text-emerald-900">Complete profile <ArrowRight className="ml-1 w-3.5 h-3.5" /></button>
+          </Card>
         </div>
-      </div>
+      )}
 
-      {/* Quick Actions Grid */}
-      <div>
-        <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center space-x-2">
-          <span>Quick Actions</span>
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          
-          <Card onClick={() => navigate('/placement')} className="group cursor-pointer">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 text-sm mb-1 group-hover:text-emerald-700 transition-colors">Check Eligibility</h3>
-            <p className="text-xs text-slate-500">Check eligibility for available company drives.</p>
-          </Card>
-
-          <Card onClick={() => navigate('/ai-assistant')} className="group cursor-pointer">
-            <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center mb-3">
-              <BotMessageSquare className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 text-sm mb-1 group-hover:text-purple-700 transition-colors">Ask AI Assistant</h3>
-            <p className="text-xs text-slate-500">Ask placement or career questions in natural language.</p>
-          </Card>
-
-          <Card onClick={() => navigate('/companies')} className="group cursor-pointer">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mb-3">
-              <Building2 className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 text-sm mb-1 group-hover:text-amber-700 transition-colors">Explore Companies</h3>
-            <p className="text-xs text-slate-500">Compare company eligibility requirements side by side.</p>
-          </Card>
-
-          <Card onClick={() => navigate('/career')} className="group cursor-pointer">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center mb-3">
-              <Compass className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 text-sm mb-1 group-hover:text-emerald-800 transition-colors">Career Roadmap</h3>
-            <p className="text-xs text-slate-500">Explore step-by-step preparation roadmaps.</p>
-          </Card>
-
-          <Card onClick={() => navigate('/interview-prep')} className="group cursor-pointer">
-            <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mb-3">
-              <HelpCircle className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 text-sm mb-1 group-hover:text-rose-700 transition-colors">Interview Prep</h3>
-            <p className="text-xs text-slate-500">Practice questions for your target technical role.</p>
-          </Card>
-
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-900">Quick actions</h2>
         </div>
-      </div>
-
-      {/* Knowledge Base Documents Feed */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="font-bold text-slate-900 text-base">Indexed Placement Notices & Documents</h3>
-            <p className="text-xs text-slate-500">Official institutional rules available in the knowledge base</p>
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/companies')}>
-            <span>View All</span>
-            <ArrowRight className="w-3.5 h-3.5 ml-1" />
-          </Button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+          {quickActions.map(({ title, description, path, icon: Icon }) => (
+            <button key={path} onClick={() => navigate(path)} className="group flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="w-5 h-5" /></div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-800">{title}</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>
+              </div>
+              <ArrowRight className="ml-auto mt-1 w-4 h-4 shrink-0 text-slate-300 group-hover:text-emerald-600" />
+            </button>
+          ))}
         </div>
+      </section>
 
-        {documents.length === 0 ? (
-          <div className="text-center py-8 text-xs text-slate-400">
-            No placement documents indexed yet. Check back soon.
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-5">
+        <Card className="p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <div><h2 className="text-sm font-bold text-slate-900">Upcoming opportunities</h2><p className="mt-1 text-xs text-slate-500">Company data from the placement knowledge base</p></div>
+            <button onClick={() => navigate('/companies')} className="text-xs font-bold text-emerald-700">View all</button>
           </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {documents.map((doc) => (
-              <div key={doc.id} className="py-3 flex items-center justify-between text-xs">
-                <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center font-bold">
-                    <FileText className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-slate-900">{doc.filename}</h4>
-                    <p className="text-[11px] text-slate-500">{doc.chunk_count} chunks indexed • Category: {doc.category}</p>
-                  </div>
-                </div>
-                <Badge variant={doc.category === 'Company Notices' ? 'purple' : 'emerald'}>
-                  {doc.category}
-                </Badge>
+          {loading ? <div className="space-y-3"><Skeleton className="h-16" /><Skeleton className="h-16" /></div> : companies.length ? (
+            <div className="divide-y divide-slate-100">
+              {companies.slice(0, 4).map((company) => (
+                <button key={company.id} onClick={() => navigate('/companies')} className="flex w-full items-center gap-3 py-3 text-left">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-sm font-bold text-slate-700">{company.name?.charAt(0)}</div>
+                  <div className="min-w-0"><p className="truncate text-sm font-bold text-slate-900">{company.name}</p><p className="mt-0.5 text-xs text-slate-500">Min CGPA {company.min_cgpa ?? 'Not specified'}</p></div>
+                  {company.ctc && <Badge variant="emerald" className="ml-auto whitespace-nowrap">{company.ctc}</Badge>}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">No company opportunities are currently indexed.</div>
+          )}
+        </Card>
+
+        <Card className="p-5">
+          <h2 className="text-sm font-bold text-slate-900">Placement profile</h2>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            {[['CGPA', profile?.cgpa ?? 'Not set'], ['Branch', profile?.branch || 'Not set'], ['Backlogs', profile?.backlogs ?? 'Not set'], ['Target role', profile?.preferred_role || 'Not set']].map(([label, value]) => (
+              <div key={label} className="rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-100">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{label}</p>
+                <p className="mt-1 truncate text-xs font-bold text-slate-800">{value}</p>
               </div>
             ))}
           </div>
-        )}
+        </Card>
       </div>
-
     </div>
   );
 }

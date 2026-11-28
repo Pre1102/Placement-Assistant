@@ -27,8 +27,8 @@ export function AuthProvider({ children }) {
     restoreSession();
   }, [token]);
 
-  const login = async (email, password) => {
-    const res = await loginApi({ email, password });
+  const login = async (email, password, role = null) => {
+    const res = await loginApi({ email, password, role });
     localStorage.setItem('careercampus_token', res.access_token);
     setToken(res.access_token);
     setUser(res.user);

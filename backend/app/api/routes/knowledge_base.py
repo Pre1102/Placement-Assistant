@@ -9,6 +9,8 @@ from app.models.schemas import KBStatusResponse
 from app.services.document_processor import DocumentProcessor
 from app.services.chunking import TextChunker
 from app.services.embeddings import EmbeddingService
+from app.api.routes.auth import require_role
+from app.models.database_models import User
 
 router = APIRouter(prefix="/knowledge-base", tags=["Knowledge Base"])
 
@@ -19,7 +21,7 @@ def set_vector_store(store):
     vector_store_instance = store
 
 @router.get("/status", response_model=KBStatusResponse)
-def get_kb_status(db: Session = Depends(get_db)):
+def get_kb_status(db: Session = Depends(get_db), admin: User = Depends(require_role("admin"))):
     total_docs = db.query(Document).count()
     total_chunks = db.query(DocumentChunk).count()
     vector_count = vector_store_instance.get_total_vectors() if vector_store_instance else 0
@@ -36,12 +38,12 @@ def get_kb_status(db: Session = Depends(get_db)):
     )
 
 @router.post("/rebuild", response_model=KBStatusResponse)
-def rebuild_kb_index(db: Session = Depends(get_db)):
+def rebuild_kb_index(db: Session = Depends(get_db), admin: User = Depends(require_role("admin"))):
     """
     Clears FAISS index and rebuilds all document vectors from SQLite database or demo PDFs.
     """
     if not vector_store_instance:
-        return get_kb_status(db)
+        return get_kb_status(db, admin)
 
     # 1. Reset FAISS index
     vector_store_instance.reset_index()
@@ -85,4 +87,4 @@ def rebuild_kb_index(db: Session = Depends(get_db)):
                 doc.status = "indexed"
 
     db.commit()
-    return get_kb_status(db)
+    return get_kb_status(db, admin)

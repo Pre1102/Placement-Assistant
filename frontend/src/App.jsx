@@ -24,6 +24,8 @@ import AdminDashboard from './pages/AdminDashboard';
 import AdminDocuments from './pages/AdminDocuments';
 import AdminKnowledgeBase from './pages/AdminKnowledgeBase';
 import AdminRetrievalTest from './pages/AdminRetrievalTest';
+import AdminStudents from './pages/AdminStudents';
+import AdminCompanies from './pages/AdminCompanies';
 
 function AppShell() {
   const { user, loading } = useAuth();
@@ -43,18 +45,20 @@ function AppShell() {
   const isAdmin = user.role === 'admin';
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#f6f8f7] flex flex-col font-sans">
       <Navbar />
 
-      <div className="flex-1 max-w-7xl w-full mx-auto flex">
+      <div className="flex-1 w-full mx-auto flex">
         <Sidebar />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 xl:px-10 overflow-x-hidden">
           <Routes>
             {/* Admin Workspace Routes */}
             {isAdmin ? (
               <>
                 <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/admin/students" element={<AdminStudents />} />
+                <Route path="/admin/companies" element={<AdminCompanies />} />
                 <Route path="/admin/documents" element={<AdminDocuments />} />
                 <Route path="/admin/knowledge-base" element={<AdminKnowledgeBase />} />
                 <Route path="/admin/retrieval-test" element={<AdminRetrievalTest />} />
@@ -63,7 +67,8 @@ function AppShell() {
             ) : (
               /* Student Workspace Routes */
               <>
-                <Route path="/" element={<Dashboard />} />
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/ai-assistant" element={<AIAssistant />} />
                 <Route path="/placement" element={<PlacementChecker />} />
                 <Route path="/companies" element={<CompanyExplorer />} />

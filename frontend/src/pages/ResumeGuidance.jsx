@@ -3,7 +3,7 @@ import { FileText, Sparkles, AlertCircle, CheckCircle2, Award } from 'lucide-rea
 import Card from '../components/Card';
 import Button from '../components/Button';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { getResumeGuidance } from '../services/api';
+import { getResumeGuidance, analyzeResumePdf } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 export default function ResumeGuidance() {
@@ -14,6 +14,7 @@ export default function ResumeGuidance() {
   const [guidance, setGuidance] = useState(null);
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
+  const [resumeFile, setResumeFile] = useState(null);
 
   useEffect(() => {
     if (profile) {
@@ -48,6 +49,19 @@ export default function ResumeGuidance() {
     }
   };
 
+  const handlePdfAnalyze = async () => {
+    if (!resumeFile) return;
+    setAnalyzing(true);
+    try {
+      const data = await analyzeResumePdf(targetRole, resumeFile);
+      setGuidance(data);
+    } catch (err) {
+      console.error("Resume PDF analysis error:", err);
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
   if (loading) return <LoadingSpinner label="Analyzing resume alignment..." size="lg" />;
 
   return (
@@ -67,6 +81,20 @@ export default function ResumeGuidance() {
       {/* Input Form */}
       <Card className="p-5">
         <div className="space-y-4 text-xs font-medium">
+          <div>
+            <label className="block text-slate-700 font-bold mb-1">Upload resume PDF</label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={(e) => setResumeFile(e.target.files?.[0] || null)}
+                className="flex-1 text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-bold file:text-emerald-700"
+              />
+              <Button type="button" onClick={handlePdfAnalyze} disabled={!resumeFile || analyzing} size="sm">
+                {analyzing ? 'Analyzing PDF...' : 'Analyze PDF'}
+              </Button>
+            </div>
+          </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -132,8 +160,7 @@ export default function ResumeGuidance() {
             <div className="flex items-center space-x-3">
               <div className="bg-emerald-500/20 px-5 py-3 rounded-xl border border-emerald-400/30 text-center">
                 <span className="text-[11px] text-emerald-300 block font-semibold uppercase tracking-wider">ATS Alignment Score</span>
-                <span className="text-3xl font-black text-emerald-400">{guidance.ats_score || 85}%</span>
-                <span className="text-[10px] text-emerald-200 block font-medium">Screening Threshold: >=70%</span>
+                <span className="text-3xl font-black text-emerald-400">{guidance.ats_score !== undefined && guidance.ats_score !== null ? `${guidance.ats_score}%` : 'Not provided'}</span>
               </div>
               <div className="bg-white/10 px-4 py-3 rounded-xl border border-white/10 text-center">
                 <span className="text-[11px] text-slate-300 block font-medium">Identified Gaps</span>

@@ -1,4 +1,6 @@
 import os
+import uuid
+from pathlib import PurePath
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -8,6 +10,8 @@ from app.models.schemas import DocumentResponse
 from app.services.document_processor import DocumentProcessor
 from app.services.chunking import TextChunker
 from app.services.embeddings import EmbeddingService
+from app.api.routes.auth import require_role
+from app.models.database_models import User
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -19,7 +23,7 @@ def set_vector_store(store):
     vector_store_instance = store
 
 @router.get("", response_model=list[DocumentResponse])
-def list_documents(db: Session = Depends(get_db)):
+def list_documents(db: Session = Depends(get_db), admin: User = Depends(require_role("admin"))):
     docs = db.query(Document).order_by(Document.upload_date.desc()).all()
     return docs
 
@@ -28,13 +32,20 @@ async def upload_document(
     file: UploadFile = File(...),
     category: str = Form("Placement Rules"),
     company: str = Form(""),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role("admin"))
 ):
     if not file.filename.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are supported.")
 
+    if file.content_type not in ("application/pdf", None):
+        raise HTTPException(status_code=400, detail="Only PDF files are supported.")
     os.makedirs(settings.DATA_DIR, exist_ok=True)
-    save_path = os.path.join(settings.DATA_DIR, file.filename)
+    safe_name = PurePath(file.filename or "document.pdf").name
+    if not safe_name.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files are supported.")
+    stored_name = f"{uuid.uuid4().hex}_{safe_name}"
+    save_path = os.path.join(settings.DATA_DIR, stored_name)
     
     with open(save_path, "wb") as f:
         content = await file.read()
@@ -42,7 +53,7 @@ async def upload_document(
 
     # Database document record
     doc_record = Document(
-        filename=file.filename,
+        filename=stored_name,
         category=category,
         company=company if company else None,
         status="processing"
@@ -88,7 +99,7 @@ async def upload_document(
     return doc_record
 
 @router.delete("/{doc_id}")
-def delete_document(doc_id: int, db: Session = Depends(get_db)):
+def delete_document(doc_id: int, db: Session = Depends(get_db), admin: User = Depends(require_role("admin"))):
     doc = db.query(Document).filter(Document.id == doc_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found.")
@@ -109,7 +120,7 @@ def delete_document(doc_id: int, db: Session = Depends(get_db)):
     return {"message": f"Document '{doc.filename}' deleted successfully."}
 
 @router.post("/{doc_id}/reprocess", response_model=DocumentResponse)
-def reprocess_document(doc_id: int, db: Session = Depends(get_db)):
+def reprocess_document(doc_id: int, db: Session = Depends(get_db), admin: User = Depends(require_role("admin"))):
     doc = db.query(Document).filter(Document.id == doc_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found.")

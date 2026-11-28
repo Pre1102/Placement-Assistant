@@ -1,25 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, Header
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import Optional
 
 from app.core.database import get_db
 from app.models.schemas import StudentProfileResponse, StudentProfileCreate
 from app.models.database_models import User, StudentProfile
-from app.api.routes.auth import get_current_user_from_token
+from app.api.routes.auth import get_current_user
 
 router = APIRouter(prefix="/profile", tags=["Profile"])
 
 @router.get("", response_model=StudentProfileResponse)
-def get_profile(authorization: Optional[str] = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user_from_token(authorization, db)
-    if not user:
-        # Fallback to first user in database or create default demo user
-        user = db.query(User).first()
-        if not user:
-            user = User(name="Demo Student", email="student@careercampus.ai", role="student")
-            db.add(user)
-            db.commit()
-            db.refresh(user)
+def get_profile(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if user.role != "student":
+        raise HTTPException(status_code=403, detail="Student profile access required.")
 
     profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
     if not profile:
@@ -50,10 +43,9 @@ def get_profile(authorization: Optional[str] = Header(None), db: Session = Depen
     )
 
 @router.put("", response_model=StudentProfileResponse)
-def update_profile(data: StudentProfileCreate, authorization: Optional[str] = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user_from_token(authorization, db)
-    if not user:
-        user = db.query(User).first()
+def update_profile(data: StudentProfileCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if user.role != "student":
+        raise HTTPException(status_code=403, detail="Student profile access required.")
 
     profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
     if not profile:

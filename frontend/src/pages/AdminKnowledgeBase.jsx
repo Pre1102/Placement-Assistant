@@ -27,16 +27,16 @@ export default function AdminKnowledgeBase() {
   }, []);
 
   const handleRebuild = async () => {
-    if (!window.confirm("Rebuilding the index will clear the FAISS vector store and re-vectorize all documents in SQLite. Proceed?")) return;
+    if (!window.confirm("Refresh the assistant's searchable content using all currently stored placement documents?")) return;
     setRebuilding(true);
     setMessage("");
     try {
       const newStatus = await rebuildKBIndex();
       setStatus(newStatus);
-      setMessage("FAISS Vector Index rebuilt successfully from database documents!");
+      setMessage("Assistant content refreshed successfully from the stored placement documents.");
     } catch (err) {
       console.error("Rebuild error:", err);
-      setMessage("Failed to rebuild FAISS vector index.");
+      setMessage("Could not refresh assistant content. Please check the documents and try again.");
     } finally {
       setRebuilding(false);
     }
@@ -51,10 +51,10 @@ export default function AdminKnowledgeBase() {
       <div>
         <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
           <Database className="w-6 h-6 text-purple-600" />
-          <span>FAISS Vector Index & Knowledge Base Health</span>
+          <span>Assistant Content</span>
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Monitor embedding vector counts, index synchronization, and trigger full index rebuilds.
+        <p className="text-sm text-slate-500 mt-1">
+          Check that current placement policies and company notices are available to answer student questions.
         </p>
       </div>
 
@@ -69,35 +69,30 @@ export default function AdminKnowledgeBase() {
 
       {/* Metrics Card */}
       <Card className="p-6 bg-white">
-        <h3 className="font-bold text-slate-900 text-base mb-4">Vector Store Synchronization Health</h3>
+        <h3 className="font-bold text-slate-900 text-base mb-4">Placement information status</h3>
         
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <span className="text-slate-500 block mb-1">Index Status</span>
-            <span className="font-bold text-emerald-600 text-sm">{status?.status || 'Active'}</span>
+            <span className="text-slate-500 block mb-1">Assistant availability</span>
+            <span className="font-bold text-emerald-600 text-sm">{status?.status || 'Unavailable'}</span>
           </div>
 
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <span className="text-slate-500 block mb-1">Total Indexed Documents</span>
+            <span className="text-slate-500 block mb-1">Available resources</span>
             <span className="font-bold text-slate-900 text-sm">{status?.total_documents ?? 0}</span>
           </div>
 
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <span className="text-slate-500 block mb-1">Extracted Text Chunks</span>
+            <span className="text-slate-500 block mb-1">Searchable information sections</span>
             <span className="font-bold text-slate-900 text-sm">{status?.total_chunks ?? 0}</span>
-          </div>
-
-          <div className="p-3 bg-purple-50 rounded-xl border border-purple-200">
-            <span className="text-purple-800 font-semibold block mb-1">FAISS Vectors</span>
-            <span className="font-bold text-purple-900 text-sm">{status?.vector_count ?? 0}</span>
           </div>
         </div>
 
         <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>Last Index Refresh: <strong>{status?.last_updated || 'Just now'}</strong></span>
+          <span>Last resource update: <strong>{status?.last_updated || 'Not available'}</strong></span>
           <Button onClick={handleRebuild} disabled={rebuilding} variant="primary">
             <RefreshCw className={`w-4 h-4 mr-2 ${rebuilding ? 'animate-spin' : ''}`} />
-            <span>{rebuilding ? 'Rebuilding Index...' : 'Rebuild FAISS Vector Index'}</span>
+            <span>{rebuilding ? 'Refreshing content...' : 'Refresh assistant content'}</span>
           </Button>
         </div>
       </Card>

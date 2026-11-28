@@ -1,11 +1,17 @@
-import React from 'react';
-import { Bot, User, AlertTriangle } from 'lucide-react';
+import React, { useState } from 'react';
+import { Bot, User, AlertTriangle, Copy, Check } from 'lucide-react';
 import Badge from './Badge';
 import EligibilityCard from './EligibilityCard';
 import SourceCard from './SourceCard';
 
 export default function ChatMessage({ message }) {
   const isUser = message.sender === 'user';
+  const [copied, setCopied] = useState(false);
+  const copyAnswer = async () => {
+    await navigator.clipboard?.writeText(message.text || '');
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  };
 
   const categoryBadgeVariant = {
     "PLACEMENT_ELIGIBILITY": "emerald",
@@ -29,7 +35,7 @@ export default function ChatMessage({ message }) {
       </div>
 
       {/* Bubble Container */}
-      <div className={`max-w-[85%] sm:max-w-[75%] rounded-2xl p-4 shadow-2xs ${
+      <div className={`max-w-[88%] sm:max-w-[78%] rounded-2xl p-4 shadow-sm ${
         isUser 
           ? 'bg-slate-900 text-white rounded-tr-xs' 
           : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs'
@@ -48,9 +54,15 @@ export default function ChatMessage({ message }) {
         )}
 
         {/* Query or Answer Text */}
-        <div className="text-sm leading-relaxed whitespace-pre-line">
+        <div className="text-[13px] leading-6 whitespace-pre-line">
           {message.text}
         </div>
+        {!isUser && (
+          <button type="button" onClick={copyAnswer} className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-slate-700">
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? 'Copied' : 'Copy answer'}
+          </button>
+        )}
 
         {/* Unknown Query Warning Alert */}
         {message.unknown_query && (

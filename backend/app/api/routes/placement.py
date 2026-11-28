@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.models.database_models import StudentProfile
+from app.models.database_models import StudentProfile, User
+from app.api.routes.auth import get_current_user
 from app.models.schemas import (
     PlacementEligibilityRequest, PlacementEligibilityResponse,
     CompanyComparisonRequest, CompanyComparisonResponse, StudentProfileBase
@@ -12,8 +13,8 @@ from app.services.placement_engine import PlacementEligibilityEngine
 router = APIRouter(prefix="/placement", tags=["Placement"])
 
 @router.post("/check-eligibility", response_model=PlacementEligibilityResponse)
-def check_eligibility(request: PlacementEligibilityRequest, db: Session = Depends(get_db)):
-    profile = db.query(StudentProfile).first()
+def check_eligibility(request: PlacementEligibilityRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
     profile_dict = {
         "branch": profile.branch if profile else "Computer Engineering",
         "cgpa": profile.cgpa if profile else 7.2,
@@ -49,13 +50,13 @@ def check_eligibility(request: PlacementEligibilityRequest, db: Session = Depend
     )
 
 @router.post("/compare", response_model=CompanyComparisonResponse)
-def compare_companies(request: CompanyComparisonRequest, db: Session = Depends(get_db)):
+def compare_companies(request: CompanyComparisonRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     all_companies = get_companies(db)
     selected = [c for c in all_companies if c.name in request.company_names]
     if not selected:
         selected = all_companies[:3]
 
-    profile = db.query(StudentProfile).first()
+    profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
     profile_dict = {
         "branch": profile.branch if profile else "Computer Engineering",
         "cgpa": profile.cgpa if profile else 7.2,

@@ -109,6 +109,48 @@ c:\Projects\Gen Ai/
 
 ## 🚀 Quick Start & Installation Guide (Windows)
 
+### Demo Accounts
+
+| Portal | Email | Password |
+|---|---|---|
+| Student | `student@careercampusai.demo` | `Student@123` |
+| Administrator | `admin@careercampusai.demo` | `Admin@123` |
+
+Eight additional seeded student accounts and a second seeded administrator use the shared passwords:
+
+- Student demo password: `Student@123`
+- Administrator demo password: `Admin@123`
+
+Public registration always creates a student account. To add an administrator, sign in with an existing admin account and use **Admin Dashboard → Students → Create admin account**. Admin creation is protected by backend authorization.
+
+### Password recovery
+
+Email-based password recovery is not configured in the local demo. The **Forgot password?** link explains the local recovery process. An authorized operator can reset an account from the repository root:
+
+```powershell
+python scripts\reset_password.py admin@careercampusai.demo
+```
+
+The script securely prompts for a new password and saves only its password hash. By default, user records (including password hashes) are stored in the repository-root `careercampus.db`; a configured `DATABASE_URL` can override this location. Never share the SQLite database file because it contains account records.
+
+### Windows One-Step Startup
+
+```bat
+start_project.bat
+```
+
+This safely installs dependencies, seeds missing demo records without resetting existing passwords, and starts the backend and frontend in separate terminals.
+
+### Seed and Reset Commands
+
+```powershell
+# Add missing demo users and companies without resetting existing records
+python scripts\seed_database.py
+
+# Academic demonstration reset: recreates demo users and companies
+python scripts\reset_demo_database.py
+```
+
 ### Prerequisites
 - Python 3.11 or higher
 - Node.js 18+ and npm
@@ -152,12 +194,14 @@ cd ..
 ### Start FastAPI Backend (Port 8000)
 ```powershell
 # Run from repository root
-cmd /c "set PYTHONPATH=c:\Projects\Gen Ai\backend&& .\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+$env:PYTHONPATH = "$PWD\backend"
+.\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 *Backend API Health Check*: [http://127.0.0.1:8000/api/health](http://127.0.0.1:8000/api/health)
 
 ### Start Vite React Frontend (Port 5173)
 ```powershell
+# In a second terminal, from repository root
 cd frontend
 npm run dev
 ```

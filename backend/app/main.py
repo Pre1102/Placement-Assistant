@@ -1,4 +1,5 @@
 import os
+import sys
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +13,7 @@ from app.services.rag_engine import RAGEngine
 # Import Routes
 from app.api.routes import (
     chat, profile, placement, companies, career,
-    interview, resume, documents, knowledge_base, retrieval, auth
+    interview, resume, documents, knowledge_base, retrieval, auth, admin
 )
 
 # Initialize Core Services
@@ -31,6 +32,21 @@ async def lifespan(app: FastAPI):
     # Startup logic
     print("[CareerCampusAI] Initializing database tables...")
     Base.metadata.create_all(bind=engine)
+    # Add columns for databases created by earlier versions.
+    with engine.begin() as connection:
+        columns = connection.exec_driver_sql("PRAGMA table_info(users)").all()
+        column_names = {row[1] for row in columns}
+        if "account_status" not in column_names:
+            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN account_status VARCHAR(20) DEFAULT 'active'")
+        if "updated_at" not in column_names:
+            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN updated_at DATETIME")
+
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+        from scripts.seed_database import seed_database
+        seed_database()
+    except Exception as e:
+        print(f"[CareerCampusAI] Seed error: {e}")
     
     # Auto-seed default student profile if empty
     db = SessionLocal()
@@ -89,6 +105,7 @@ app.include_router(resume.router, prefix=settings.API_PREFIX)
 app.include_router(documents.router, prefix=settings.API_PREFIX)
 app.include_router(knowledge_base.router, prefix=settings.API_PREFIX)
 app.include_router(retrieval.router, prefix=settings.API_PREFIX)
+app.include_router(admin.router, prefix=settings.API_PREFIX)
 
 @app.get(f"{settings.API_PREFIX}/health")
 def health_check():

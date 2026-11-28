@@ -61,4 +61,36 @@ export const rebuildKBIndex = async () => (await api.post('/knowledge-base/rebui
 export const testRetrieval = async (query, top_k = 5) => 
   (await api.post('/retrieval/test', { query, top_k })).data;
 
+export const getAdminDashboard = async () =>
+  (await api.get('/admin/dashboard')).data;
+export const getAdminStudents = async () =>
+  (await api.get('/admin/students')).data;
+export const getAdminUsers = async () =>
+  (await api.get('/admin/admins')).data;
+export const createAdminUser = async (data) =>
+  (await api.post('/admin/admins', data)).data;
+export const updateStudentStatus = async (studentId, account_status) =>
+  (await api.patch(`/admin/students/${studentId}/status`, { account_status })).data;
+export const createCompany = async (company) =>
+  (await api.post('/companies', company)).data;
+export const updateCompany = async (companyId, company) =>
+  (await api.put(`/companies/${companyId}`, company)).data;
+export const deleteCompany = async (companyId) =>
+  (await api.delete(`/companies/${companyId}`)).data;
+
+export const analyzeResumePdf = async (targetRole, file) => {
+  const formData = new FormData();
+  formData.append('target_role', targetRole);
+  formData.append('file', file);
+  return (await api.post('/resume/analyze', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })).data;
+};
+export const getCareerHistory = async () =>
+  (await api.get('/career/history')).data;
+export const getInterviewHistory = async () =>
+  (await api.get('/interview/history')).data;
+export const getResumeHistory = async () =>
+  (await api.get('/resume/history')).data;
+
 export default api;

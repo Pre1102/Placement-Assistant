@@ -92,7 +92,7 @@ export default function AdminDocuments() {
           <span>Document Ingestion & Management</span>
         </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Upload PDF policy documents, company notices, and guidelines to update the FAISS vector knowledge base.
+          Add official placement policies, company notices and student guidance for the assistant to use.
         </p>
       </div>
 

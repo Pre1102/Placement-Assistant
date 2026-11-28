@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Header
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 from typing import Optional
 
@@ -8,6 +9,30 @@ from app.models.database_models import User, StudentProfile
 from app.models.schemas import UserSignup, UserLogin, TokenResponse, UserResponse, StudentProfileBase
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+bearer_scheme = HTTPBearer(auto_error=False)
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User:
+    if credentials is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated.")
+    payload = decode_access_token(credentials.credentials)
+    if not payload or "sub" not in payload:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token.")
+    user = db.query(User).filter(User.id == int(payload["sub"])).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found.")
+    if getattr(user, "account_status", "active") != "active":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is inactive.")
+    return user
+
+def require_role(*allowed_roles: str):
+    def role_guard(user: User = Depends(get_current_user)) -> User:
+        if user.role not in allowed_roles:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions.")
+        return user
+    return role_guard
 
 def get_current_user_from_token(
     authorization: Optional[str] = Header(None),
@@ -25,7 +50,7 @@ def get_current_user_from_token(
 
 @router.post("/signup", response_model=TokenResponse)
 def signup(data: UserSignup, db: Session = Depends(get_db)):
-    """Register a new user (Student or Admin) and create initial profile."""
+    """Register a student. Public registration cannot create administrator accounts."""
     existing_user = db.query(User).filter(User.email == data.email.strip().lower()).first()
     if existing_user:
         raise HTTPException(
@@ -33,12 +58,13 @@ def signup(data: UserSignup, db: Session = Depends(get_db)):
             detail="User with this email already exists."
         )
     
-    # Create user
+    # Public registration is intentionally restricted to students.
     user = User(
         name=data.name.strip(),
         email=data.email.strip().lower(),
         hashed_password=hash_password(data.password),
-        role=data.role.strip().lower() if data.role in ["student", "admin"] else "student"
+        role="student",
+        account_status="active"
     )
     db.add(user)
     db.commit()
@@ -78,6 +104,10 @@ def signup(data: UserSignup, db: Session = Depends(get_db)):
         profile=profile_data
     )
 
+@router.post("/register", response_model=TokenResponse)
+def register(data: UserSignup, db: Session = Depends(get_db)):
+    return signup(data, db)
+
 @router.post("/login", response_model=TokenResponse)
 def login(data: UserLogin, db: Session = Depends(get_db)):
     """Authenticate existing user and return access token."""
@@ -87,6 +117,15 @@ def login(data: UserLogin, db: Session = Depends(get_db)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password."
         )
+    requested_role = data.role.strip().lower() if data.role else None
+    if requested_role in ("student", "admin") and user.role != requested_role:
+        portal_name = "Administrator" if requested_role == "admin" else "Student"
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"This account cannot be used in the {portal_name} portal.",
+        )
+    if getattr(user, "account_status", "active") != "active":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is inactive.")
 
     profile_data = None
     if user.profile:
@@ -109,15 +148,8 @@ def login(data: UserLogin, db: Session = Depends(get_db)):
     )
 
 @router.get("/me")
-def get_current_user(authorization: Optional[str] = Header(None), db: Session = Depends(get_db)):
+def get_current_user_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Fetch current logged-in user profile details."""
-    user = get_current_user_from_token(authorization, db)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated."
-        )
-
     profile_data = None
     if user.profile:
         profile_data = {
@@ -133,3 +165,7 @@ def get_current_user(authorization: Optional[str] = Header(None), db: Session = 
         "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role},
         "profile": profile_data
     }
+
+@router.post("/logout")
+def logout(user: User = Depends(get_current_user)):
+    return {"logged_out": True}

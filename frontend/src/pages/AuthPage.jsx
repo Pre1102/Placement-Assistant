@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GraduationCap, ShieldCheck, LogIn, UserPlus, AlertCircle, ArrowLeft } from 'lucide-react';
+import { GraduationCap, ShieldCheck, LogIn, UserPlus, AlertCircle, ArrowLeft, KeyRound, Copy, Check } from 'lucide-react';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
@@ -14,6 +14,8 @@ export default function AuthPage() {
   const [isSignup, setIsSignup] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   // Form Fields
   const [email, setEmail] = useState('');
@@ -47,21 +49,36 @@ export default function AuthPage() {
           skills
         });
       } else {
-        res = await login(email, password);
+        res = await login(email, password, selectedRole);
       }
 
       // Navigate based on actual user role
       if (res.user.role === 'admin') {
         navigate('/admin');
       } else {
-        navigate('/');
+        navigate('/dashboard');
       }
     } catch (err) {
       console.error("Auth submit error:", err);
-      setError(err.response?.data?.detail || "Authentication failed. Please check your credentials.");
+      const detail = err.response?.data?.detail;
+      if (typeof detail === 'string') {
+        setError(detail);
+      } else if (err.request && !err.response) {
+        setError('Cannot reach the backend. Start the project with start_project.bat, then try again.');
+      } else if (err.response?.status >= 500) {
+        setError('The server could not complete the request. Check the backend terminal for details.');
+      } else {
+        setError('Authentication failed. Please check your details and try again.');
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const copyDemoCredentials = async () => {
+    await navigator.clipboard?.writeText('admin@careercampusai.demo / Admin@123');
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
   };
 
   // Step 1: Role Selection Portal
@@ -119,7 +136,7 @@ export default function AuthPage() {
                 Upload institutional policy notices, manage FAISS vector knowledge base, re-index documents, and inspect retrieval scores.
               </p>
               <div className="inline-flex items-center text-xs font-bold text-purple-600 group-hover:text-purple-700">
-                <span>Admin Login / Register</span>
+                <span>Admin Login</span>
                 <span className="ml-1">→</span>
               </div>
             </Card>
@@ -156,27 +173,50 @@ export default function AuthPage() {
             {isStudent ? 'Student Workspace' : 'Placement Cell Admin'}
           </h2>
           <p className="text-xs text-slate-500">
-            {isSignup ? `Create a new ${isStudent ? 'Student' : 'Admin'} Account` : `Sign in to your ${isStudent ? 'Student' : 'Admin'} Account`}
+            {isSignup ? 'Create a new Student Account' : `Sign in to your ${isStudent ? 'Student' : 'Admin'} Account`}
           </p>
         </div>
 
         <Card className="p-6">
           
           {/* Tab Switcher */}
-          <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl mb-6 text-xs font-bold text-center">
+          <div className={`grid ${isStudent ? 'grid-cols-2' : 'grid-cols-1'} p-1 bg-slate-100 rounded-xl mb-6 text-xs font-bold text-center`}>
             <button
               onClick={() => { setIsSignup(false); setError(''); }}
               className={`py-2 rounded-lg transition-all ${!isSignup ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
             >
               Sign In
             </button>
-            <button
-              onClick={() => { setIsSignup(true); setError(''); }}
-              className={`py-2 rounded-lg transition-all ${isSignup ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
-            >
-              Create Account
-            </button>
+            {isStudent && (
+              <button
+                onClick={() => { setIsSignup(true); setError(''); }}
+                className={`py-2 rounded-lg transition-all ${isSignup ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+              >
+                Create Account
+              </button>
+            )}
           </div>
+
+          {!isStudent && (
+            <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-emerald-950">Demo administrator account</p>
+                  <p className="mt-2 text-xs text-emerald-900"><strong>Email:</strong> admin@careercampusai.demo</p>
+                  <p className="mt-1 text-xs text-emerald-900"><strong>Password:</strong> Admin@123</p>
+                </div>
+                <button type="button" onClick={copyDemoCredentials} aria-label="Copy demo admin credentials" className="rounded-lg border border-emerald-200 bg-white p-2 text-emerald-700 hover:bg-emerald-100">
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                </button>
+              </div>
+              <p className="mt-3 border-t border-emerald-200 pt-2 text-[11px] leading-5 text-emerald-800">
+                Account records and hashed passwords are stored in the project SQLite database: <code>careercampus.db</code> (unless <code>DATABASE_URL</code> is overridden).
+              </p>
+              <p className="mt-1 text-[11px] text-emerald-800">
+                Need another admin account? Sign in first, then create it from Admin → Students &amp; Admins. Public admin registration is disabled.
+              </p>
+            </div>
+          )}
 
           {error && (
             <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center space-x-2">
@@ -214,10 +254,18 @@ export default function AuthPage() {
             </div>
 
             <div>
-              <label className="block text-slate-700 font-bold mb-1">Password</label>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="block text-slate-700 font-bold">Password</label>
+                {!isSignup && (
+                  <button type="button" onClick={() => setForgotOpen(true)} className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900">
+                    Forgot password?
+                  </button>
+                )}
+              </div>
               <input
                 type="password"
                 required
+                minLength={isSignup ? 8 : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -314,6 +362,25 @@ export default function AuthPage() {
 
         </Card>
       </div>
+      {forgotOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="dialog" aria-modal="true" aria-labelledby="password-recovery-title">
+          <Card className="w-full max-w-md p-6">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><KeyRound className="h-5 w-5" /></div>
+              <div>
+                <h2 id="password-recovery-title" className="text-lg font-bold text-slate-950">Reset your password</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Email-based recovery is not configured in this local demo. For security, passwords cannot be reset using email alone.</p>
+              </div>
+            </div>
+            <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-700">
+              Ask an authorized administrator to run this command from the project folder. It prompts for a new password and stores only its hash:
+              <code className="mt-2 block select-all rounded-lg bg-white p-2 font-mono text-[11px]">python scripts\reset_password.py {email || '&lt;account-email&gt;'}</code>
+            </div>
+            <p className="mt-3 text-[11px] text-slate-500">Database: <code>careercampus.db</code> in the repository root by default. It can be changed with <code>DATABASE_URL</code>.</p>
+            <div className="mt-5 flex justify-end"><Button onClick={() => setForgotOpen(false)}>Close</Button></div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

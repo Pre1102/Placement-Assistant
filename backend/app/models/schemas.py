@@ -26,7 +26,7 @@ class StudentProfileResponse(StudentProfileBase):
 # User Authentication Schemas
 class UserSignup(BaseModel):
     email: str
-    password: str
+    password: str = Field(..., min_length=8)
     name: str
     role: str = "student" # "student" or "admin"
     branch: Optional[str] = "Computer Engineering"
@@ -39,6 +39,7 @@ class UserSignup(BaseModel):
 class UserLogin(BaseModel):
     email: str
     password: str
+    role: Optional[str] = None
 
 class UserResponse(BaseModel):
     id: int

@@ -3,8 +3,12 @@
 @tailwind utilities;
 
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: #0f172a;
+  background: #f6f8f7;
 }
+
+button, input, select, textarea { font: inherit; }
 
 /* Custom scrollbar styling */
 ::-webkit-scrollbar {

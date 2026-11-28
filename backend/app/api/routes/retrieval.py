@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.schemas import RetrievalTestRequest, RetrievalTestResponse, RetrievalChunkResult
 from app.services.retriever import HybridRetriever
+from app.api.routes.auth import require_role
+from app.models.database_models import User
 
 router = APIRouter(prefix="/retrieval", tags=["Retrieval"])
 
@@ -13,7 +15,7 @@ def set_retriever(retriever: HybridRetriever):
     retriever_instance = retriever
 
 @router.post("/test", response_model=RetrievalTestResponse)
-def test_retrieval(request: RetrievalTestRequest, db: Session = Depends(get_db)):
+def test_retrieval(request: RetrievalTestRequest, db: Session = Depends(get_db), admin: User = Depends(require_role("admin"))):
     if not retriever_instance:
         raise HTTPException(status_code=500, detail="Retriever service not initialized.")
 

@@ -167,6 +167,7 @@ python -m venv venv
 # Install Python backend dependencies
 pip install -r requirements.txt
 ```
+On startup, the backend creates missing tables and applies a non-destructive SQLite migration for older databases.
 
 ### 2. Generate Synthetic PDF Knowledge Base & Ingest Data
 ```powershell

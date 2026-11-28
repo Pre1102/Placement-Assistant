@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.core.database import engine, Base, SessionLocal
+from app.core.database import initialize_database, engine
 from app.services.vector_store import VectorStoreManager
 from app.services.retriever import HybridRetriever
 from app.services.rag_engine import RAGEngine
@@ -31,15 +31,16 @@ retrieval.set_retriever(retriever)
 async def lifespan(app: FastAPI):
     # Startup logic
     print("[CareerCampusAI] Initializing database tables...")
-    Base.metadata.create_all(bind=engine)
+    initialize_database()
     # Add columns for databases created by earlier versions.
-    with engine.begin() as connection:
-        columns = connection.exec_driver_sql("PRAGMA table_info(users)").all()
-        column_names = {row[1] for row in columns}
-        if "account_status" not in column_names:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN account_status VARCHAR(20) DEFAULT 'active'")
-        if "updated_at" not in column_names:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN updated_at DATETIME")
+    if engine.dialect.name == "sqlite":
+        with engine.begin() as connection:
+            columns = connection.exec_driver_sql("PRAGMA table_info(users)").all()
+            column_names = {row[1] for row in columns}
+            if "account_status" not in column_names:
+                connection.exec_driver_sql("ALTER TABLE users ADD COLUMN account_status VARCHAR(20) DEFAULT 'active'")
+            if "updated_at" not in column_names:
+                connection.exec_driver_sql("ALTER TABLE users ADD COLUMN updated_at DATETIME")
 
     try:
         sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -47,33 +48,6 @@ async def lifespan(app: FastAPI):
         seed_database()
     except Exception as e:
         print(f"[CareerCampusAI] Seed error: {e}")
-    
-    # Auto-seed default student profile if empty
-    db = SessionLocal()
-    try:
-        from app.models.database_models import User, StudentProfile
-        if not db.query(User).first():
-            user = User(name="Demo Student", email="student@careercampus.ai", role="student")
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            
-            prof = StudentProfile(
-                user_id=user.id,
-                branch="Computer Engineering",
-                cgpa=7.2,
-                graduation_year=2027,
-                backlogs=1,
-                skills="Python, C++, SQL, HTML, CSS",
-                preferred_role="Data Analyst"
-            )
-            db.add(prof)
-            db.commit()
-            print("[CareerCampusAI] Created default Demo Student profile.")
-    except Exception as e:
-        print(f"[CareerCampusAI] Startup seed error: {e}")
-    finally:
-        db.close()
         
     yield
     print("[CareerCampusAI] Shutting down application.")

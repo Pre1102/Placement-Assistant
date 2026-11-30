@@ -15,12 +15,29 @@ class RAGEngine:
         Processes student query through Query Classification, RAG Retrieval,
         Eligibility Engine, LLM Grounded Answer, and Source Attribution.
         """
+        if re.fullmatch(
+            r"(?:hi|hello|hey|good morning|good afternoon|good evening)(?: there)?[!. ]*",
+            query.strip(),
+            re.IGNORECASE,
+        ):
+            return {
+                "category": "GENERAL",
+                "answer": (
+                    "Hi! I can help with placement eligibility, company requirements, "
+                    "placement procedures, internships, interview preparation, career "
+                    "guidance, and resumes. What would you like to know?"
+                ),
+                "eligibility_result": None,
+                "sources": [],
+                "unknown_query": False,
+            }
+
         # 1. Query Classification
         classification = QueryClassifier.classify(query)
         category = classification["category"]
 
         # 2. Retrieve Relevant Chunks
-        chunks = self.retriever.retrieve_chunks(db, query, top_k=4, score_threshold=0.20)
+        chunks = self.retriever.retrieve_chunks(db, query, top_k=4, score_threshold=0.30)
 
         # 3. Handle Unknown Information (If no context retrieved or queried entity unknown)
         is_unknown = False
@@ -30,11 +47,22 @@ class RAGEngine:
         is_unsupported_topic = any(kw in q_lower for kw in [
             "company z", "company x", "company y", "2035", "dress code", "sunday", "5 lakhs per month"
         ])
+        requested_demo_company = re.search(r"\bdemo\s+company\s+[a-z0-9]+\b", q_lower)
+        if requested_demo_company:
+            requested_name = re.sub(r"[^a-z0-9]+", " ", requested_demo_company.group(0)).strip()
+            found_requested_company = any(
+                requested_name in re.sub(
+                    r"[^a-z0-9]+",
+                    " ",
+                    f"{chunk.get('company') or ''} {chunk['document_name']}".lower(),
+                ).strip()
+                for chunk in chunks
+            )
+            is_unsupported_topic = is_unsupported_topic or not found_requested_company
 
         if not chunks or is_unsupported_topic:
-            if category in ["PLACEMENT_ELIGIBILITY", "COMPANY_REQUIREMENTS", "PLACEMENT_PROCEDURE", "INTERNSHIP", "GENERAL"]:
-                is_unknown = True
-                chunks = [] # clear irrelevant noise chunks for safe rejection
+            is_unknown = True
+            chunks = [] # clear irrelevant noise chunks for safe rejection
 
         # Extract Sources
         sources = []

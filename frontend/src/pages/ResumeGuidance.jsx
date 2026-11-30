@@ -2,67 +2,37 @@ import React, { useState, useEffect } from 'react';
 import { FileText, Sparkles, AlertCircle, CheckCircle2, Award } from 'lucide-react';
 import Card from '../components/Card';
 import Button from '../components/Button';
-import LoadingSpinner from '../components/LoadingSpinner';
-import { getResumeGuidance, analyzeResumePdf } from '../services/api';
+import { analyzeResumePdf } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 export default function ResumeGuidance() {
   const { profile } = useAuth();
   const [targetRole, setTargetRole] = useState(profile?.preferred_role || "Software Developer");
-  const [skills, setSkills] = useState(profile?.skills || "Python, SQL, HTML, CSS");
-  const [projects, setProjects] = useState("Placement portal using Python and SQLite");
   const [guidance, setGuidance] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
   const [resumeFile, setResumeFile] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (profile) {
       if (profile.preferred_role) setTargetRole(profile.preferred_role);
-      if (profile.skills) setSkills(profile.skills);
     }
   }, [profile]);
-
-  useEffect(() => {
-    async function init() {
-      try {
-        const data = await getResumeGuidance(targetRole, skills, projects);
-        setGuidance(data);
-      } catch (err) {
-        console.error("Resume guidance error:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    init();
-  }, []);
-
-  const handleAnalyze = async () => {
-    setAnalyzing(true);
-    try {
-      const data = await getResumeGuidance(targetRole, skills, projects);
-      setGuidance(data);
-    } catch (err) {
-      console.error("Resume analysis error:", err);
-    } finally {
-      setAnalyzing(false);
-    }
-  };
 
   const handlePdfAnalyze = async () => {
     if (!resumeFile) return;
     setAnalyzing(true);
+    setError("");
     try {
       const data = await analyzeResumePdf(targetRole, resumeFile);
       setGuidance(data);
     } catch (err) {
       console.error("Resume PDF analysis error:", err);
+      setError(err.response?.data?.detail || "Unable to analyze this resume. Please try another PDF.");
     } finally {
       setAnalyzing(false);
     }
   };
-
-  if (loading) return <LoadingSpinner label="Analyzing resume alignment..." size="lg" />;
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -87,59 +57,41 @@ export default function ResumeGuidance() {
               <input
                 type="file"
                 accept=".pdf,application/pdf"
-                onChange={(e) => setResumeFile(e.target.files?.[0] || null)}
+                onChange={(e) => {
+                  setResumeFile(e.target.files?.[0] || null);
+                  setError("");
+                }}
                 className="flex-1 text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-bold file:text-emerald-700"
               />
-              <Button type="button" onClick={handlePdfAnalyze} disabled={!resumeFile || analyzing} size="sm">
-                {analyzing ? 'Analyzing PDF...' : 'Analyze PDF'}
-              </Button>
             </div>
           </div>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-slate-700 font-bold mb-1">Target Job Role</label>
-              <select
-                value={targetRole}
-                onChange={(e) => setTargetRole(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 text-xs"
-              >
-                <option value="Software Developer">Software Developer</option>
-                <option value="Data Analyst">Data Analyst</option>
-                <option value="AI/ML Engineer">AI/ML Engineer</option>
-                <option value="Web Developer">Web Developer</option>
-                <option value="Cybersecurity">Cybersecurity Analyst</option>
-                <option value="Cloud Engineer">Cloud Engineer</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-slate-700 font-bold mb-1">Current Technical Skills</label>
-              <input
-                type="text"
-                value={skills}
-                onChange={(e) => setSkills(e.target.value)}
-                placeholder="Python, C++, SQL, Git"
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 text-xs"
-              />
-            </div>
-          </div>
-
           <div>
-            <label className="block text-slate-700 font-bold mb-1">Key Academic / Personal Projects</label>
-            <textarea
-              rows="2"
-              value={projects}
-              onChange={(e) => setProjects(e.target.value)}
-              placeholder="Describe 1-2 projects you've built..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 text-xs"
-            ></textarea>
+            <label className="block text-slate-700 font-bold mb-1">Target Job Role</label>
+            <select
+              value={targetRole}
+              onChange={(e) => setTargetRole(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 text-xs"
+            >
+              <option value="Software Developer">Software Developer</option>
+              <option value="Data Analyst">Data Analyst</option>
+              <option value="AI/ML Engineer">AI/ML Engineer</option>
+              <option value="Web Developer">Web Developer</option>
+              <option value="Cybersecurity">Cybersecurity Analyst</option>
+              <option value="Cloud Engineer">Cloud Engineer</option>
+            </select>
           </div>
+
+          {error && (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700">
+              {error}
+            </div>
+          )}
 
           <div className="flex justify-end">
-            <Button onClick={handleAnalyze} disabled={analyzing} className="shadow-xs">
+            <Button onClick={handlePdfAnalyze} disabled={!resumeFile || analyzing} className="shadow-xs">
               <Sparkles className="w-4 h-4 mr-1.5" />
-              <span>{analyzing ? 'Analyzing Alignment...' : 'Analyze Resume Alignment'}</span>
+              <span>{analyzing ? 'Analyzing Resume...' : 'Analyze Resume'}</span>
             </Button>
           </div>
 

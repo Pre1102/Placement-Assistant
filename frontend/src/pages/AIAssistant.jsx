@@ -91,7 +91,7 @@ export default function AIAssistant() {
             <span>Placement & Career AI Assistant</span>
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Source-grounded RAG query processor with automated intent classification
+            Gemini answers with placement documents as supporting context when available
           </p>
         </div>
         <Button 

@@ -49,7 +49,9 @@ export default function ChatMessage({ message }) {
                 {message.category.replace("_", " ")}
               </Badge>
             )}
-            <span className="text-[10px] text-slate-400 font-medium">Source-Grounded AI</span>
+            <span className="text-[10px] text-slate-400 font-medium">
+              {message.unknown_query ? 'No document source' : 'AI · sources when available'}
+            </span>
           </div>
         )}
 
@@ -70,7 +72,7 @@ export default function ChatMessage({ message }) {
             <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">Information Not Found in Knowledge Base</p>
-              <p className="text-[11px] text-amber-800 mt-0.5">Please check with the placement cell or upload the relevant authorized notice.</p>
+              <p className="text-[11px] text-amber-800 mt-0.5">This answer has no supporting placement document and may not reflect official policy. Check with the placement cell for verified requirements.</p>
             </div>
           </div>
         )}

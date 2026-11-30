@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.core.database import initialize_database, engine
+from app.services.embeddings import EmbeddingService
 from app.services.vector_store import VectorStoreManager
 from app.services.retriever import HybridRetriever
 from app.services.rag_engine import RAGEngine
@@ -32,6 +33,8 @@ async def lifespan(app: FastAPI):
     # Startup logic
     print("[CareerCampusAI] Initializing database tables...")
     initialize_database()
+    print("[CareerCampusAI] Loading query embedding model...")
+    EmbeddingService.get_model()
     # Add columns for databases created by earlier versions.
     if engine.dialect.name == "sqlite":
         with engine.begin() as connection:
